@@ -80,6 +80,10 @@ dialog.sheet-dialog::backdrop{background:#11183180}
 .icon-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .icon-button.remove{border-color:var(--red)}
 .icon-button:disabled{opacity:.35}
+/* Tot el que es pot prémer mostra la mà en passar-hi el ratolí (ESTIL.md → Elements que es poden prémer). */
+[role="button"],summary,label[for],input[type="checkbox"],input[type="radio"],select,.pick-btn{cursor:pointer}
+[role="button"][aria-disabled="true"]{cursor:default}
+@media (hover:hover){[role="button"]:not([aria-disabled="true"]):hover{background:var(--soft)}}
 
 /* ===== GestoStock: només el que és propi. Colors, tipografia, botons, camps, targetes, fitxes i botons d'icona
    són de shared/colors.css i shared/base.css (comuns amb GestoCatalog, GestoTips i GestoAdmin). ===== */
