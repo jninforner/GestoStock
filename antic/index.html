@@ -84,6 +84,9 @@ dialog.sheet-dialog::backdrop{background:#11183180}
 [role="button"],summary,label[for],input[type="checkbox"],input[type="radio"],select,.pick-btn{cursor:pointer}
 [role="button"][aria-disabled="true"]{cursor:default}
 @media (hover:hover){[role="button"]:not([aria-disabled="true"]):hover{background:var(--soft)}}
+/* Creueta per esborrar un camp de text (ESTIL.md → Creueta per esborrar; la posa shared/clear.js). Cercle gris amb una × blanca, com a l'iPhone. */
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+input.gesto-clear{padding-right:40px !important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%238e95ad'/%3E%3Cpath d='M6.5 6.5l7 7M13.5 6.5l-7 7' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 11px center !important;background-size:20px 20px !important}
 
 /* ===== GestoStock: només el que és propi. Colors, tipografia, botons, camps, targetes, fitxes i botons d'icona
    són de shared/colors.css i shared/base.css (comuns amb GestoCatalog, GestoTips i GestoAdmin). ===== */
@@ -540,6 +543,46 @@ gestoBrand();
     }
   }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['type']});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => scan(document));
+})();
+
+// Creueta (×) per esborrar el que s'ha escrit en un camp de text (ESTIL.md → Creueta per esborrar).
+// Totes les apps Gesto: va dins de headerJs (shared/header.mjs) i, a Gestorant, a build.mjs. L'estil és a shared/base.css (.gesto-clear).
+// Surt a la dreta dels camps de cerca i de text d'una línia mentre tenen el cursor i hi ha alguna cosa escrita.
+// En prémer-la, el camp es buida, es queda amb el cursor (el teclat no es tanca) i rep els esdeveniments «input» i «change»,
+// com si s'hagués esborrat a mà (així les llistes es tornen a filtrar). Un camp amb data-no-clear no la porta.
+(function gestoClear() {
+  if (window.gestoClearReady) return;
+  window.gestoClearReady = true;
+  const zone = 40; // amplada (px) de la zona de la creueta, a la dreta del camp
+  const clearable = el => el instanceof HTMLInputElement && !el.readOnly && !el.disabled && !el.hasAttribute('data-no-clear') &&
+    ['search','text','email','tel','url'].includes(el.type) && !['decimal','numeric'].includes(el.inputMode) && el.offsetWidth >= 120;
+  const update = el => {
+    if (!(el instanceof HTMLInputElement)) return;
+    el.classList.toggle('gesto-clear', clearable(el) && el === document.activeElement && el.value !== '');
+  };
+  const inZone = (el, event) => {
+    const box = el.getBoundingClientRect();
+    return event.clientX >= box.right - zone && event.clientX <= box.right;
+  };
+  ['focusin','input','keyup','change'].forEach(type => document.addEventListener(type, event => update(event.target), true));
+  document.addEventListener('focusout', event => {
+    if (event.target instanceof HTMLInputElement) event.target.classList.remove('gesto-clear');
+  }, true);
+  document.addEventListener('click', event => {
+    const el = event.target;
+    if (!(el instanceof HTMLInputElement) || !el.classList.contains('gesto-clear') || !inZone(el, event)) return;
+    event.preventDefault();
+    el.value = '';
+    el.focus();
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+    el.dispatchEvent(new Event('change', {bubbles:true}));
+    update(el);
+  }, true);
+  // Amb el ratolí, la mà surt només a sobre de la creueta.
+  document.addEventListener('mousemove', event => {
+    const el = event.target;
+    if (el instanceof HTMLInputElement && el.classList.contains('gesto-clear')) el.style.cursor = inZone(el, event) ? 'pointer' : '';
+  }, true);
 })();
 
 // Avisos flotants comuns de les apps Gesto (vegeu ESTIL.md → Avisos i errors). Els fan servir GestoCatalog, GestoTips, GestoAdmin i GestoStock.
